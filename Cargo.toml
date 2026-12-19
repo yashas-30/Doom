@@ -1,0 +1,58 @@
+[package]
+name = "doom"
+version = "0.1.0"
+edition = "2024"
+description = "Doom — 100% Rust Privacy-First Browser with Built-in Chromium Embedded Framework (CEF), Ad/Cookie/Anti-Adblock Engine, Encrypted Vault, Multi-Stream Downloader & BitTorrent"
+
+[dependencies]
+# Windowing & Chromium Embedded Framework (CEF — Zero Microsoft Edge WebView2)
+tao = "0.38.0"
+cef = { version = "158.1.1", default-features = false }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Async Runtime & Networking
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip", "brotli", "deflate"] }
+futures = "0.3"
+url = "2.5"
+http = "1.1"
+
+# Adblock & Anti-Adblock Engine (Brave's native Rust engine)
+adblock = { version = "0.13.7", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "resource-assembler"] }
+
+# Native BitTorrent Engine
+librqbit = { version = "9.1.0", default-features = false, features = ["default-tls"] }
+
+# Cryptography & Encrypted History Vault
+aes-gcm = "0.10"
+argon2 = "0.5"
+rand = "0.8"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+zeroize = { version = "1.8", features = ["derive"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# Serialization, Paths & File Dialogs
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+dirs = "6.0"
+rfd = "0.15"
+base64 = "0.22"
+uuid = { version = "1.11", features = ["v4"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

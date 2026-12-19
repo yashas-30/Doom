@@ -1,0 +1,36 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+
+# Runtime data, local profiles, caches, and logs
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+/profiles/
+/data/
+/favicons/
+archive.json
+
+# Secrets, keys, and local environment files
+.env
+.env.*
+*.pem
+*.key
+*.bin
+
+# Temporary files and screenshots (keep assets/doom_logo.png)
+/screenshots/
+/scratch/
+*.tmp
+*.bak
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# IDE / editor folders
+.vscode/
+.idea/

@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark light" />
+<title>Doom Overlay</title>
+<style>
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", "Cascadia Mono", ui-monospace, monospace;
+    --bg: #17171B;
+    --row-bg: rgba(255, 255, 255, 0.045);
+    --hover-bg: rgba(255, 255, 255, 0.08);
+    --active-row-bg: rgba(255, 255, 255, 0.11);
+    --btn-bg: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.075);
+    --text: #F2F2F5;
+    --muted: rgba(242, 242, 245, 0.56);
+    --accent: #3B82F6;
+    --green: #30D158;
+    --amber: #FFD60A;
+    --red: #FF453A;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #FFFFFF;
+    --row-bg: rgba(15, 23, 42, 0.035);
+    --hover-bg: rgba(15, 23, 42, 0.06);
+    --active-row-bg: rgba(15, 23, 42, 0.08);
+    --btn-bg: rgba(15, 23, 42, 0.06);
+    --border: rgba(15, 23, 42, 0.11);
+    --border-subtle: rgba(15, 23, 42, 0.07);
+    --text: #141519;
+    --muted: rgba(20, 21, 25, 0.55);
+    --accent: #2563EB;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    --green: #16A34A;
+    --amber: #B45309;
+    --red: #DC2626;
+    --scrollbar-thumb: rgba(15, 23, 42, 0.22);
+    color-scheme: light;
+  }
+
+  /* Dr. Doom Dark Magic Overlay Theme */
+  html[data-theme="darkmagic"] {
+    --bg: #070B09;
+    --row-bg: rgba(16, 185, 129, 0.08);
+    --hover-bg: rgba(0, 230, 118, 0.14);
+    --active-row-bg: rgba(16, 185, 129, 0.22);
+    --btn-bg: rgba(16, 185, 129, 0.12);
+    --border: rgba(34, 255, 136, 0.26);
+    --border-subtle: rgba(16, 185, 129, 0.16);
+    --text: #ECFDF5;
+    --muted: rgba(209, 250, 229, 0.62);
+    --accent: #0FA958;
+    --accent-soft: rgba(0, 255, 102, 0.20);
+    --green: #22FF88;
+    --scrollbar-thumb: rgba(16, 232, 104, 0.28);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-font-smoothing: antialiased; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); font-family: var(--font-ui); color: var(--text); overflow: hidden;
+  }
+  .scroller { scrollbar-color: var(--scrollbar-thumb) transparent; scrollbar-width: thin; }
+  .scroller::-webkit-scrollbar { width: 5px; }
+  .scroller::-webkit-scrollbar-track { background: transparent; }
+  .scroller::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+
+  #popover.find-pop {
+    padding: 8px 10px; overflow: hidden; display: flex; align-items: center; gap: 6px; border-radius: 12px;
+  }
+  .find-input {
+    flex: 1; min-width: 90px; height: 30px; border: 1px solid var(--border-subtle); border-radius: 8px;
+    background: var(--row-bg); color: var(--text); font-family: var(--font-ui); font-size: 12.5px;
+    padding: 0 9px; outline: none; user-select: text;
+  }
+  .find-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .find-cnt { font-size: 11px; color: var(--muted); white-space: nowrap; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  #popover {
+    width: 100%; height: 100%; overflow-y: auto; border-radius: 14px;
+    background: var(--bg); border: 1px solid var(--border); padding: 14px;
+    container-type: inline-size;
+  }
+  #popover.command-bar {
+    padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #popover.anim-in { animation: popIn 160ms var(--spring) both; }
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(-3px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  :where(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { transition: background-color 120ms ease, opacity 120ms ease, transform 80ms ease; }
+  button:active { transform: scale(0.98); }
+
+  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+  .hdr h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-note { font-size: 11.5px; color: var(--muted); }
+
+  .btn {
+    height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--btn-bg); color: var(--text); font-family: var(--font-ui);
+    font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn:hover { background: var(--hover-bg); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #FFFFFF; font-weight: 600; }
+  .btn.danger { background: rgba(255, 69, 58, 0.14); border-color: rgba(255, 69, 58, 0.35); color: var(--red); }
+  .btn.danger:hover { background: rgba(255, 69, 58, 0.22); }
+
+  .ico-btn {
+    width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border-subtle);
+    background: var(--row-bg); color: var(--text); display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0;
+  }
+  .ico-btn:hover { background: var(--hover-bg); }
+  .ico-btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Site Control Center rows */
+  .ctrl-list { display: flex; flex-direction: column; }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 2px; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px;
+  }
+  .ctrl-row:last-child { border-bottom: none; }
+  .ctrl-title { font-weight: 500; color: var(--text); }
+  .ctrl-sub { font-size: 11px; color: var(--muted); }
+
+  .switch {
+    width: 32px; height: 18px; border-radius: 9px; background: var(--row-bg); border: 1px solid var(--border);
+    position: relative; cursor: pointer; flex-shrink: 0;
+  }
+  .switch.on { background: var(--accent); border-color: transparent; }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: #FFFFFF; transition: transform 160ms var(--spring);
+  }
+  .switch.on::after { transform: translateX(14px); }
+
+  /* Clean Permission Sheet */
+  .perm-origin {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--accent);
+    padding: 5px 8px; border-radius: 7px; background: var(--row-bg);
+    border: 1px solid var(--border-subtle); margin-bottom: 10px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .perm-cap { margin-bottom: 8px; }
+  .perm-cap b { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .perm-cap span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .perm-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 14px; }
+
+  .row {
+    padding: 9px 11px; border-radius: 9px; background: var(--row-bg);
+    border: 1px solid var(--border-subtle); margin-bottom: 7px; font-size: 12px;
+  }
+  .snap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @container (max-width: 280px) { .snap-grid { grid-template-columns: 1fr; } }
+
+  .sug-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 12.5px;
+  }
+  .sug-item:hover { background: var(--hover-bg); }
+
+  /* Arc Command Bar (Ctrl+T) */
+  .cmdbar-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+  }
+  #cmdbar-input {
+    flex: 1; border: none; background: transparent; color: var(--text);
+    font-family: var(--font-ui); font-size: 15px; font-weight: 400;
+    outline: none; user-select: text; min-width: 0;
+  }
+  #cmdbar-input::placeholder { color: var(--muted); }
+  #cmdbar-list { flex: 1; overflow-y: auto; padding: 6px 8px; scrollbar-color: var(--scrollbar-thumb) transparent; scrollbar-width: thin; }
+  #cmdbar-list::-webkit-scrollbar { width: 5px; }
+  #cmdbar-list::-webkit-scrollbar-track { background: transparent; }
+  #cmdbar-list::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+  .cmd-cat {
+    font-size: 10.5px; font-weight: 600; color: var(--muted); padding: 7px 10px 3px;
+  }
+  .cmd-row {
+    width: 100%; border: none; background: transparent; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 36px; padding: 0 10px; border-radius: 8px; cursor: pointer; text-align: left;
+    font-family: var(--font-ui);
+  }
+  .cmd-row:hover { background: var(--hover-bg); }
+  .cmd-row.selected { background: var(--active-row-bg); }
+  .cmd-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .cmd-ico {
+    width: 20px; height: 20px; border-radius: 5px;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    color: var(--muted); overflow: hidden;
+  }
+  .cmd-ico img { width: 15px; height: 15px; border-radius: 3px; object-fit: contain; }
+  .cmd-ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+  .cmd-text { min-width: 0; flex: 1; display: flex; align-items: baseline; gap: 8px; overflow: hidden; }
+  .cmd-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; max-width: 60%; }
+  .cmd-sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmd-hint { font-size: 11px; color: var(--muted); opacity: 0; flex-shrink: 0; }
+  .cmd-row.selected .cmd-hint { opacity: 0.9; }
+
+  /* BitTorrent Add-Torrent Inspector */
+  .bt-shell { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+  .bt-meta-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+  .bt-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--row-bg); border: 1px solid var(--border-subtle); color: var(--text); }
+  .bt-pill.green { background: rgba(48, 209, 88, 0.14); color: var(--green); border-color: rgba(48, 209, 88, 0.28); }
+  .bt-pill.amber { background: rgba(255, 214, 10, 0.14); color: var(--amber); border-color: rgba(255, 214, 10, 0.28); }
+  .bt-pill.red { background: rgba(255, 69, 58, 0.15); color: var(--red); border-color: rgba(255, 69, 58, 0.35); }
+  .bt-folder-row { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 9px; background: var(--row-bg); border: 1px solid var(--border-subtle); }
+  .bt-folder-path { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+  .bt-sec-box { padding: 8px 10px; border-radius: 9px; background: var(--row-bg); border: 1px solid var(--border-subtle); font-size: 11.5px; line-height: 1.45; }
+  .bt-files-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .bt-files-list { flex: 1; min-height: 110px; max-height: 205px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--row-bg); padding: 4px; }
+  .bt-file-row { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  .bt-file-row:hover { background: var(--hover-bg); }
+  .bt-file-row input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+  .bt-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
+  .bt-file-size { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .bt-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border-subtle); }
+
+  /* Tab Context Menu */
+  .ctx-list { display: flex; flex-direction: column; gap: 2px; }
+  .ctx-btn {
+    width: 100%; border: none; background: transparent; color: var(--text); font-family: var(--font-ui);
+    font-size: 12.5px; font-weight: 500; text-align: left; padding: 7px 10px; border-radius: 7px;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .ctx-btn:hover { background: var(--hover-bg); }
+  .ctx-btn.danger { color: var(--red); }
+  .ctx-btn:disabled { opacity: 0.4; pointer-events: none; }
+  .ctx-sep { height: 1px; background: var(--border-subtle); margin: 4px 2px; }
+  .ctx-hint { font-size: 10.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="popover" class="scroller"></div>
+
+<script>
+  function send(cmd, payload = {}) {
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(JSON.stringify({ cmd, ...payload }));
+      return;
+    }
+    fetch('https://doom.local/__ipc', {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd, ...payload })
+    }).catch(() => {});
+  }
+  function closeOverlay() { send('close_overlay'); }
+  function esc(str) {
+    return (str == null ? '' : String(str))
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/\//g, '&#x2F;');
+  }
+  function formatBytes(b) {
+    if (!b || b <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.min(units.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+    return (b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+  }
+  function cleanHost(raw) {
+    if (!raw || raw.startsWith('doom://') || raw.startsWith('sentry://')) return (raw === 'doom://start' || raw === 'sentry://start') ? 'New Tab' : (raw || 'Doom');
+    try { return new URL(raw).hostname.replace(/^www\./, ''); } catch (_) { return raw; }
+  }
+
+  let currentKind = '';
+  let lastOverlaySig = '';
+  let cmdBarData = null;
+  let cmdItems = [];
+  let cmdSelected = 0;
+  let lastMouseXY = null;
+  let cmdRemoteSugs = [];
+  let cmdRemoteQuery = '';
+  let cmdSugTimer = null;
+  let lastTorrentPreviewId = '';
+  let torrentFilesInitialized = false;
+  let torrentSelectedSet = new Set();
+
+  window.resetCommandBar = function() {
+    cmdSelected = 0;
+    lastMouseXY = null;
+    cmdRemoteSugs = [];
+    cmdRemoteQuery = '';
+    const inp = document.getElementById('cmdbar-input');
+    if (inp) {
+      inp.value = '';
+      if (cmdBarData) renderCommandList();
+    }
+  };
+
+  window.renderCommandSuggestions = function(query, items) {
+    const inp = document.getElementById('cmdbar-input');
+    if (!inp || inp.value.trim() !== (query || '').trim()) return;
+    cmdRemoteQuery = (query || '').trim();
+    cmdRemoteSugs = Array.isArray(items) ? items : [];
+    renderCommandList();
+  };
+
+  window.focusCommandBar = function() {
+    const inp = document.getElementById('cmdbar-input');
+    if (inp) { inp.focus(); inp.select(); }
+    else setTimeout(() => { const el = document.getElementById('cmdbar-input'); if (el) { el.focus(); el.select(); } }, 25);
+  };
+
+  function buildCommandItems(query, data) {
+    const q = (query || '').trim();
+    const ql = q.toLowerCase();
+    const engine = data.search_engine_label || 'Google';
+    const items = [];
+    const spaceNameById = {};
+    (data.spaces || []).forEach(s => { spaceNameById[s.id] = s.name; });
+
+    const isNav = data.cmd_mode === 'navigate';
+    const looksLikeUrl = q.length > 0 && (/^[a-z]+:\/\//i.test(q) || (!q.includes(' ') && q.includes('.')) || q.startsWith('localhost'));
+    if (looksLikeUrl) {
+      items.push({
+        cat: '',
+        title: q,
+        sub: isNav ? 'Open in current tab' : 'Open URL in new tab',
+        hint: 'Go',
+        icon: 'globe',
+        run: () => isNav ? send('navigate', { input: q }) : send('new_tab', { url: q })
+      });
+      } else if (q.length > 0) {
+      items.push({
+        cat: '',
+        title: q,
+        sub: `Search ${engine}`,
+        hint: 'Search',
+        icon: 'search',
+        run: () => isNav ? send('navigate', { input: q }) : send('new_tab', { url: q })
+      });
+    }
+
+    if (q.length > 0 && cmdRemoteQuery === q && cmdRemoteSugs.length) {
+      cmdRemoteSugs.forEach(s => {
+        if (!s.is_search) return;
+        if (s.title.toLowerCase() === ql) return;
+        items.push({
+          cat: `${s.kind || engine} Suggestions`,
+          title: s.title,
+          sub: `Search ${engine}`,
+          hint: 'Search',
+          icon: 'search',
+          run: () => isNav ? send('navigate', { input: s.url || s.title }) : send('new_tab', { url: s.url || s.title })
+        });
+      });
+    }
+
+    const matches = [];
+    (data.tabs || []).forEach(t => {
+      const hay = `${t.title || ''} ${t.url || ''}`.toLowerCase();
+      if (!ql || hay.includes(ql)) {
+        matches.push({
+          cat: 'Tabs',
+          title: t.title || cleanHost(t.url),
+          sub: cleanHost(t.url),
+          hint: t.id === data.active_tab_id ? 'Current' : 'Switch',
+          favicon: t.favicon_url,
+          icon: 'globe',
+          run: () => send('switch_tab', { id: t.id })
+        });
+      }
+    });
+
+    (data.spaces || []).forEach(sp => {
+      (sp.pins || []).forEach(p => {
+        const hay = `${p.title} ${p.url}`.toLowerCase();
+        if (!ql || hay.includes(ql)) {
+          matches.push({
+            cat: 'Pinned',
+            title: p.title,
+            sub: cleanHost(p.url),
+            hint: 'Open',
+            icon: 'pin',
+            run: () => { send('open_pinned', { url: p.url }); }
+          });
+        }
+      });
+    });
+
+    const actions = [
+      { title: 'New Empty Tab', kw: 'start home blank new tab', sub: 'Open empty home page', hint: 'Open', icon: 'plus', run: () => send('new_tab', { url: 'doom://start' }) },
+      { title: data.split_tab_id ? 'Close Split View' : 'New Split View', kw: 'side by side panes split', sub: 'Ctrl+Shift+=', hint: 'Run', icon: 'split', run: () => send('toggle_split_view') },
+      ...(data.split_tab_id ? [{ title: 'Swap Split Panes', kw: 'flip switch split', sub: 'Swap left and right', hint: 'Run', icon: 'split', run: () => send('swap_split') }] : []),
+      { title: data.sidebar_open ? 'Hide Sidebar' : 'Show Sidebar', kw: 'sidebar panel toggle', sub: 'Ctrl+Shift+S / Ctrl+B', hint: 'Run', icon: 'sidebar', run: () => send('toggle_sidebar') },
+      { title: 'Copy URL', kw: 'copy link clipboard', sub: 'Ctrl+Shift+C', hint: 'Copy', icon: 'copy', run: () => send('copy_active_url') },
+      { title: 'Bookmark Active Tab', kw: 'save bookmark pin', sub: 'Ctrl+D', hint: 'Bookmark', icon: 'pin', run: () => send('bookmark_toggle') },
+      { title: 'Find in Page', kw: 'search text find ctrl+f', sub: 'Ctrl+F', hint: 'Find', icon: 'search', run: () => send('open_find') },
+      { title: 'Toggle Reader View', kw: 'speedreader clean article read', sub: 'Distraction-free article mode', hint: 'Reader', icon: 'eye', run: () => send('toggle_reader_mode') },
+      { title: 'Inspect Element (Web DevTools)', kw: 'devtools console network elements f12', sub: 'F12 / Ctrl+Shift+I', hint: 'Inspect', icon: 'sliders', run: () => send('inspect_page') },
+      { title: 'Print / Save Page as PDF', kw: 'print pdf save page', sub: 'Ctrl+P', hint: 'Print', icon: 'dl', run: () => send('print_page') },
+      { title: 'View Page Source', kw: 'html source code view-source', sub: 'Ctrl+U', hint: 'Open', icon: 'globe', run: () => send('view_source') },
+      { title: 'Zoom In / Reset Zoom', kw: 'zoom scale text larger', sub: 'Ctrl++ / Ctrl+0', hint: 'Zoom+', icon: 'plus', run: () => send('zoom_in') },
+      { title: 'Clear Open Tabs', kw: 'close clear today unpinned', sub: 'Close unpinned tabs', hint: 'Clear', icon: 'trash', run: () => send('clear_today_tabs') },
+      { title: 'New Incognito Window / Tab', kw: 'private ephemeral', sub: 'Memory-only session', hint: 'Open', icon: 'eye', run: () => send('new_ephemeral_tab') },
+      { title: 'Library · Downloads', kw: 'library downloads torrents', sub: 'Ctrl+J', hint: 'Open', icon: 'dl', run: () => send('open_internal', { page: 'doom://downloads' }) },
+      { title: 'Library · History', kw: 'library history encrypted', sub: 'Ctrl+H', hint: 'Open', icon: 'clock', run: () => send('open_internal', { page: 'doom://history' }) },
+      { title: 'Library · Bookmarks & Reading List', kw: 'bookmarks reading list import export html', sub: 'Manage & Import/Export', hint: 'Open', icon: 'pin', run: () => send('open_internal', { page: 'doom://bookmarks' }) },
+      { title: 'Settings', kw: 'preferences theme shortcuts', sub: 'Ctrl+,', hint: 'Open', icon: 'sliders', run: () => send('open_internal', { page: 'doom://settings' }) },
+      { title: 'Diagnostics', kw: 'health status tests devtools', sub: 'Ctrl+Shift+D', hint: 'Open', icon: 'sliders', run: () => send('open_internal', { page: 'doom://devtools' }) },
+      { title: 'Dark Mode', kw: 'dark theme appearance', sub: 'Theme', hint: 'Apply', icon: 'sun', run: () => send('set_theme', { theme: 'dark' }) },
+      { title: 'Light Mode', kw: 'light theme appearance', sub: 'Theme', hint: 'Apply', icon: 'sun', run: () => send('set_theme', { theme: 'light' }) },
+      { title: 'Dr. Doom Dark Magic', kw: 'doom darkmagic green black magic theme', sub: 'Theme', hint: 'Apply', icon: 'sun', run: () => send('set_theme', { theme: 'darkmagic' }) },
+      { title: 'Clear All Session Data', kw: 'panic burn wipe session', sub: 'Ctrl+Shift+Backspace', hint: 'Wipe', icon: 'trash', run: () => send('panic_burn') }
+    ];
+    actions.forEach(a => {
+      if ((ql && `${a.title} ${a.kw || ''}`.toLowerCase().includes(ql)) || (!ql && ['New Split View', 'Hide Sidebar', 'Show Sidebar', 'Library · Downloads', 'Settings'].includes(a.title))) {
+        matches.push({ cat: 'Actions', ...a });
+      }
+    });
+
+    if (ql.length > 0) {
+      (data.history || []).slice(0, 6).forEach(h => {
+        if (`${h.title || ''} ${h.url || ''}`.toLowerCase().includes(ql)) {
+          items.push({
+            cat: 'History',
+            title: h.title || cleanHost(h.url),
+            sub: h.url,
+            hint: 'Open',
+            icon: 'clock',
+            run: () => send('new_tab', { url: h.url })
+          });
+        }
+      });
+    }
+
+    return items.concat(matches).slice(0, 14);
+  }
+
+  function svgForCmdIcon(kind) {
+    switch (kind) {
+      case 'search': return '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+      case 'plus': return '<svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+      case 'split': return '<svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>';
+      case 'sidebar': return '<svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>';
+      case 'copy': return '<svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+      case 'pin': return '<svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3.76"/></svg>';
+      case 'layers': return '<svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
+      case 'dl': return '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
+      case 'sliders': return '<svg viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/></svg>';
+      case 'clock': return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+      default: return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
+    }
+  }
+
+  function renderCommandList() {
+    const list = document.getElementById('cmdbar-list');
+    const inp = document.getElementById('cmdbar-input');
+    if (!list || !cmdBarData) return;
+    cmdItems = buildCommandItems(inp ? inp.value : '', cmdBarData);
+    if (cmdSelected >= cmdItems.length) cmdSelected = Math.max(0, cmdItems.length - 1);
+    let lastCat = '';
+    list.innerHTML = '';
+    cmdItems.forEach((item, idx) => {
+      if (item.cat && item.cat !== lastCat) {
+        lastCat = item.cat;
+        const catEl = document.createElement('div');
+        catEl.className = 'cmd-cat';
+        catEl.textContent = lastCat;
+        list.appendChild(catEl);
+      }
+      const btn = document.createElement('button');
+      btn.className = 'cmd-row' + (idx === cmdSelected ? ' selected' : '');
+      const icoHtml = item.favicon
+        ? `<span class="cmd-ico"><img src="${esc(item.favicon)}" alt="" /></span>`
+        : `<span class="cmd-ico">${svgForCmdIcon(item.icon)}</span>`;
+      btn.innerHTML = `
+        <span class="cmd-left">
+          ${icoHtml}
+          <span class="cmd-text">
+            <span class="cmd-title">${esc(item.title)}</span>
+            <span class="cmd-sub">${esc(item.sub)}</span>
+          </span>
+        </span>
+        <span class="cmd-hint">${esc(item.hint || 'Open')}</span>
+      `;
+      btn.onclick = () => { item.run(); closeOverlay(); };
+      btn.onmousemove = (ev) => {
+        const xy = `${ev.clientX},${ev.clientY}`;
+        if (lastMouseXY === null) { lastMouseXY = xy; return; }
+        if (xy === lastMouseXY) return;
+        lastMouseXY = xy;
+        cmdSelected = idx;
+        document.querySelectorAll('.cmd-row').forEach((el, j) => el.classList.toggle('selected', j === cmdSelected));
+      };
+      list.appendChild(btn);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
+    if (currentKind === 'command_bar' && cmdItems.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        cmdSelected = (cmdSelected + 1) % cmdItems.length;
+        renderCommandList();
+        const activeEl = document.querySelector('.cmd-row.selected');
+        if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        cmdSelected = (cmdSelected - 1 + cmdItems.length) % cmdItems.length;
+        renderCommandList();
+        const activeEl = document.querySelector('.cmd-row.selected');
+        if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const chosen = cmdItems[cmdSelected];
+        if (chosen) { chosen.run(); closeOverlay(); }
+      }
+    }
+  });
+
+  let findMatchCase = false;
+  let findTimer = null;
+  window.focusFindInput = function() {
+    const f = document.getElementById('find-input');
+    if (f) { f.focus(); f.select(); }
+  };
+  window.updateFindCountFast = function(active, total) {
+    const el = document.getElementById('find-counter');
+    if (!el) return;
+    if (!total || total <= 0) el.textContent = '0 / 0';
+    else el.textContent = `${Math.max(1, active)} / ${total}`;
+  };
+
+  window.renderOverlay = function(kind, data) {
+    const kindChanged = kind !== currentKind;
+    currentKind = kind;
+    if (data && data.theme_mode) {
+      const tm = ['dark', 'light', 'darkmagic'].includes(data.theme_mode) ? data.theme_mode : 'dark';
+      document.documentElement.setAttribute('data-theme', tm);
+    }
+    document.documentElement.removeAttribute('data-space-theme');
+    document.documentElement.style.removeProperty('--accent');
+    const pop = document.getElementById('popover');
+    if (kindChanged) {
+      pop.classList.remove('anim-in');
+      void pop.offsetWidth;
+      pop.classList.add('anim-in');
+    }
+
+    if (kind === 'command_bar') {
+      cmdBarData = data;
+      const isNav = data && data.cmd_mode === 'navigate';
+      const ph = isNav ? 'Enter URL or search…' : 'Search or enter URL…';
+      const existingInput = document.getElementById('cmdbar-input');
+      if (existingInput && pop.classList.contains('command-bar')) {
+        existingInput.placeholder = ph;
+        renderCommandList();
+        if (kindChanged) window.focusCommandBar();
+        return;
+      }
+      cmdSelected = 0;
+      pop.className = 'scroller command-bar anim-in';
+      pop.innerHTML = `
+        <div class="cmdbar-head">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="cmdbar-input" type="text" placeholder="${ph}" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="cmdbar-list" class="scroller"></div>
+      `;
+      const inp = document.getElementById('cmdbar-input');
+      inp.addEventListener('input', () => {
+        cmdSelected = 0;
+        clearTimeout(cmdSugTimer);
+        const q = inp.value.trim();
+        if (!q) {
+          cmdRemoteSugs = [];
+          cmdRemoteQuery = '';
+        } else {
+          cmdSugTimer = setTimeout(() => send('search_suggest', { input: q, mode: 'command_bar' }), 80);
+        }
+        renderCommandList();
+      });
+      renderCommandList();
+      window.focusCommandBar();
+      return;
+    }
+
+    const sig = kind + ':' + JSON.stringify(data || {});
+    if (!kindChanged && sig === lastOverlaySig) return;
+    lastOverlaySig = sig;
+    pop.classList.remove('command-bar', 'find-pop');
+
+    if (kind === 'find') {
+      pop.className = 'find-pop anim-in';
+      const existingFind = document.getElementById('find-input');
+      if (existingFind && !kindChanged) {
+        window.updateFindCountFast(data.find_active_match || 0, data.find_count || 0);
+        return;
+      }
+      pop.innerHTML = `
+        <input id="find-input" class="find-input" type="text" placeholder="Find in page…" autocomplete="off" spellcheck="false" value="${esc(data.find_query || '')}" />
+        <span id="find-counter" class="find-cnt">0 / 0</span>
+        <button type="button" class="ico-btn" id="find-case-btn" title="Match Case" style="width:24px;height:24px;font-size:11px;font-weight:700;">Aa</button>
+        <button type="button" class="ico-btn" id="find-prev-btn" title="Previous (Shift+Enter)" style="width:24px;height:24px;"><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
+        <button type="button" class="ico-btn" id="find-next-btn" title="Next (Enter)" style="width:24px;height:24px;"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="ico-btn" id="find-close-btn" title="Close (Esc)" style="width:24px;height:24px;"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      `;
+      const fInp = pop.querySelector('#find-input');
+      const caseBtn = pop.querySelector('#find-case-btn');
+      caseBtn.style.borderColor = findMatchCase ? 'var(--accent)' : '';
+      caseBtn.style.color = findMatchCase ? 'var(--accent)' : '';
+      fInp.addEventListener('input', () => {
+        clearTimeout(findTimer);
+        findTimer = setTimeout(() => send('find_query', { input: fInp.value, match_case: findMatchCase }), 55);
+      });
+      fInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          send(e.shiftKey ? 'find_prev' : 'find_next', { forward: !e.shiftKey, match_case: findMatchCase });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          send('find_stop');
+        }
+      });
+      caseBtn.onclick = () => {
+        findMatchCase = !findMatchCase;
+        caseBtn.style.borderColor = findMatchCase ? 'var(--accent)' : '';
+        caseBtn.style.color = findMatchCase ? 'var(--accent)' : '';
+        send('find_query', { input: fInp.value, match_case: findMatchCase });
+      };
+      pop.querySelector('#find-prev-btn').onclick = () => send('find_prev', { forward: false, match_case: findMatchCase });
+      pop.querySelector('#find-next-btn').onclick = () => send('find_next', { forward: true, match_case: findMatchCase });
+      pop.querySelector('#find-close-btn').onclick = () => send('find_stop');
+      window.updateFindCountFast(data.find_active_match || 0, data.find_count || 0);
+      window.focusFindInput();
+      return;
+    }
+
+    if (kind === 'confirm_close') {
+      const cs = data.close_summary || {};
+      const tabCount = cs.tab_count || (data.tabs || []).length || 0;
+      const dlActive = (cs.active_dl_count || 0) > 0;
+      const warnParts = [];
+      if (tabCount > 1) warnParts.push(`You have ${tabCount} open tabs across Doom (saved for Session Restore).`);
+      if (dlActive) warnParts.push('Active HTTP/BitTorrent downloads are still in progress and will be paused/interrupted.');
+      if (!warnParts.length) warnParts.push('Confirm closing Doom browser.');
+      pop.innerHTML = `
+        <div class="hdr">
+          <h3 style="font-size:14.5px;">Close Doom Browser?</h3>
+          <span class="bt-pill amber">${tabCount} tab${tabCount === 1 ? '' : 's'}</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text); line-height:1.5; margin-bottom:10px;">
+          ${warnParts.map(p => `<div style="margin-bottom:5px;">• ${esc(p)}</div>`).join('')}
+        </div>
+        <div class="sub-note" style="margin-bottom:12px;">You can also configure close warnings in Settings → General.</div>
+        <div class="perm-actions">
+          ${dlActive ? `<button type="button" class="btn" onclick="send('window_minimize'); closeOverlay();">Minimize</button>` : ''}
+          <button type="button" class="btn" onclick="closeOverlay()">Keep Browsing</button>
+          <button type="button" class="btn danger" onclick="send('confirm_window_close')">Save &amp; Close All</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'tab_menu') {
+      const tid = data.context_tab_id || '';
+      const tab = (data.tabs || []).find(t => t.id === tid);
+      if (!tab) { closeOverlay(); return; }
+      const isActive = tab.id === data.active_tab_id;
+      const isInternal = (tab.url || '').startsWith('doom://') || (tab.url || '').startsWith('sentry://');
+      const canSleep = !isActive && !isInternal && !tab.ephemeral && !tab.hibernated;
+      const spaceTabs = (data.tabs || []).filter(t => t.space_id === tab.space_id);
+      const otherCount = Math.max(0, spaceTabs.length - 1);
+      pop.innerHTML = `
+        <div class="ctx-list">
+          <div style="padding:3px 8px 6px; font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(tab.title || 'Tab')}</div>
+          <button type="button" class="ctx-btn" onclick="send('switch_tab', { id: '${esc(tab.id)}' }); closeOverlay();"><span>${tab.hibernated ? 'Wake & Switch Tab' : 'Switch to Tab'}</span></button>
+          <button type="button" class="ctx-btn" onclick="send('reload_tab', { id: '${esc(tab.id)}' });" ${isInternal ? 'disabled' : ''}><span>Reload Tab</span></button>
+          <button type="button" class="ctx-btn" onclick="send('duplicate_tab', { id: '${esc(tab.id)}' });"><span>Duplicate Tab</span></button>
+          <button type="button" class="ctx-btn" onclick="send('toggle_tab_mute', { id: '${esc(tab.id)}' });" ${isInternal ? 'disabled' : ''}><span>${tab.muted ? 'Unmute Tab Audio' : 'Mute Tab Audio'}</span></button>
+          <button type="button" class="ctx-btn" onclick="send('sleep_tab', { id: '${esc(tab.id)}' });" ${canSleep ? '' : 'disabled'}><span>${tab.hibernated ? 'Tab is Sleeping' : 'Sleep Tab (Free RAM)'}</span><span class="ctx-hint">Zzz</span></button>
+          <button type="button" class="ctx-btn" onclick="send('pin_tab', { id: '${esc(tab.id)}' });" ${isInternal ? 'disabled' : ''}><span>Bookmark Tab</span></button>
+          <button type="button" class="ctx-btn" onclick="send('split_with_tab', { id: '${esc(tab.id)}' });" ${isActive ? 'disabled' : ''}><span>Open in Split View</span></button>
+          <div class="ctx-sep"></div>
+          <button type="button" class="ctx-btn" onclick="send('close_tabs_to_right', { id: '${esc(tab.id)}' });"><span>Close Tabs to the Right</span></button>
+          <button type="button" class="ctx-btn" onclick="send('close_other_tabs', { id: '${esc(tab.id)}' });" ${otherCount > 0 ? '' : 'disabled'}><span>Close Other Tabs</span><span class="ctx-hint">${otherCount}</span></button>
+          <button type="button" class="ctx-btn" onclick="send('close_duplicate_tabs');"><span>Close Duplicate Tabs</span></button>
+          <button type="button" class="ctx-btn danger" onclick="send('close_tab', { id: '${esc(tab.id)}' });"><span>Close Tab</span><span class="ctx-hint">Ctrl+W</span></button>
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'torrent_add') {
+      const tp = data?.torrent_preview;
+      if (!tp) {
+        pop.innerHTML = '<div class="hdr"><h3>BitTorrent</h3><button type="button" class="btn" onclick="send(\'torrent_cancel_add\')">Close</button></div><div class="sub-note">No active torrent preview.</div>';
+        return;
+      }
+      const files = Array.isArray(tp.files) ? tp.files : [];
+      if (tp.preview_id !== lastTorrentPreviewId) {
+        lastTorrentPreviewId = tp.preview_id;
+        torrentFilesInitialized = false;
+        torrentSelectedSet = new Set();
+      }
+      if (files.length > 0 && !torrentFilesInitialized) {
+        torrentFilesInitialized = true;
+        files.forEach(f => { if (f.included !== false) torrentSelectedSet.add(f.index); });
+      }
+
+      const selectedBytes = files.reduce((acc, f) => acc + (torrentSelectedSet.has(f.index) ? (f.size || 0) : 0), 0);
+      const selectedCount = files.filter(f => torrentSelectedSet.has(f.index)).length;
+      const hashShort = tp.info_hash ? tp.info_hash.slice(0, 16) + '…' : 'Resolving hash…';
+
+      let secHtml = '';
+      if (tp.loading) {
+        secHtml = `<div class="bt-sec-box"><span class="bt-pill">Scanning</span> Fetching peer metadata &amp; file list from DHT / trackers to run pre-download vulnerability checks…</div>`;
+      } else if (tp.error) {
+        secHtml = `<div class="bt-sec-box"><span class="bt-pill amber">Metadata Timeout</span> ${esc(tp.error)}</div>`;
+      } else if (tp.security) {
+        const s = tp.security;
+        const cls = s.verdict === 'dangerous' ? 'red' : (s.verdict === 'caution' ? 'amber' : 'green');
+        const label = s.verdict === 'dangerous' ? 'High Risk Detected' : (s.verdict === 'caution' ? 'Caution' : 'Verified Clean');
+        const inds = (s.indicators || []).slice(0, 4).map(i => `<div>• ${esc(i)}</div>`).join('');
+        secHtml = `<div class="bt-sec-box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:${inds ? '4px' : '0'};"><span class="bt-pill ${cls}">${label} · ${s.risk_score}/100</span><span class="sub-note">${files.length} file(s) · ${tp.trackers ? tp.trackers.length : 0} tracker(s)</span></div>${inds}</div>`;
+      }
+
+      pop.innerHTML = `
+        <div class="bt-shell">
+          <div>
+            <div class="hdr" style="margin-bottom:4px;">
+              <h3>Add BitTorrent Download</h3>
+              <button type="button" class="btn" id="bt-btn-close">Cancel</button>
+            </div>
+            <div style="font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(tp.name)}">${esc(tp.name)}</div>
+            <div class="bt-meta-bar" style="margin-top:4px;">
+              <span class="bt-pill">${tp.is_file ? '.torrent file' : 'Magnet Link'}</span>
+              <span style="font-family:var(--font-mono);">${esc(hashShort)}</span>
+              <span>Total: ${tp.total_bytes ? formatBytes(tp.total_bytes) : 'Pending'}</span>
+              ${tp.seen_peers ? `<span>${tp.seen_peers} peers</span>` : ''}
+            </div>
+          </div>
+
+          <div class="bt-folder-row">
+            <span class="sub-note" style="flex-shrink:0;">Save to:</span>
+            <span class="bt-folder-path" title="${esc(tp.save_dir)}">${esc(tp.save_dir)}</span>
+            <button type="button" class="btn" id="bt-btn-browse">Change Folder…</button>
+          </div>
+
+          ${secHtml}
+
+          <div class="bt-files-hdr">
+            <span class="sub-note" id="bt-sel-summary">${files.length ? `Selected ${selectedCount}/${files.length} files (${formatBytes(selectedBytes)})` : (tp.loading ? 'Waiting for file tree…' : 'File tree unavailable until peers connect')}</span>
+            <div style="display:flex;gap:5px;">
+              ${files.length ? `<button type="button" class="btn" id="bt-sel-all">All</button><button type="button" class="btn" id="bt-sel-none">None</button><button type="button" class="btn" id="bt-sel-safe">Safe Only</button>` : ''}
+            </div>
+          </div>
+
+          <div class="bt-files-list scroller" id="bt-files-list"></div>
+
+          <div class="bt-footer">
+            <span class="sub-note">${tp.is_file ? 'Offline .torrent verified' : 'P2P swarm metadata check'}</span>
+            <div style="display:flex;gap:7px;">
+              ${tp.error ? `<button type="button" class="btn" id="bt-btn-retry">Retry</button>` : ''}
+              <button type="button" class="btn primary" id="bt-btn-start">${tp.loading ? 'Start Anyway' : 'Download Torrent'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const listEl = pop.querySelector('#bt-files-list');
+      const updateSummary = () => {
+        const sumEl = pop.querySelector('#bt-sel-summary');
+        const btnStart = pop.querySelector('#bt-btn-start');
+        if (!files.length) return;
+        const cnt = files.filter(f => torrentSelectedSet.has(f.index)).length;
+        const bytes = files.reduce((a, f) => a + (torrentSelectedSet.has(f.index) ? (f.size || 0) : 0), 0);
+        if (sumEl) sumEl.textContent = `Selected ${cnt}/${files.length} files (${formatBytes(bytes)})`;
+        if (btnStart) btnStart.disabled = (cnt === 0);
+      };
+
+      if (!files.length) {
+        listEl.innerHTML = `<div class="sub-note" style="padding:14px;text-align:center;">${tp.loading ? 'Contacting BitTorrent peers for file list…' : 'No file metadata received yet.'}</div>`;
+      } else {
+        files.forEach(f => {
+          const lbl = document.createElement('label');
+          lbl.className = 'bt-file-row';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = torrentSelectedSet.has(f.index);
+          cb.onchange = () => {
+            if (cb.checked) torrentSelectedSet.add(f.index);
+            else torrentSelectedSet.delete(f.index);
+            updateSummary();
+          };
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'bt-file-name';
+          nameSpan.title = f.path;
+          nameSpan.textContent = f.path;
+          lbl.appendChild(cb);
+          lbl.appendChild(nameSpan);
+          if (f.risky) {
+            const tag = document.createElement('span');
+            tag.className = 'bt-pill red';
+            tag.title = f.risk_reason || 'Executable or potentially risky file';
+            tag.textContent = 'Risk';
+            lbl.appendChild(tag);
+          }
+          const sizeSpan = document.createElement('span');
+          sizeSpan.className = 'bt-file-size';
+          sizeSpan.textContent = formatBytes(f.size);
+          lbl.appendChild(sizeSpan);
+          listEl.appendChild(lbl);
+        });
+      }
+
+      pop.querySelector('#bt-btn-close').onclick = () => send('torrent_cancel_add');
+      pop.querySelector('#bt-btn-browse').onclick = () => send('torrent_browse_folder');
+      const retryBtn = pop.querySelector('#bt-btn-retry');
+      if (retryBtn) retryBtn.onclick = () => send('torrent_retry_preview');
+      const allBtn = pop.querySelector('#bt-sel-all');
+      if (allBtn) allBtn.onclick = () => {
+        files.forEach(f => torrentSelectedSet.add(f.index));
+        pop.querySelectorAll('#bt-files-list input[type="checkbox"]').forEach(c => { c.checked = true; });
+        updateSummary();
+      };
+      const noneBtn = pop.querySelector('#bt-sel-none');
+      if (noneBtn) noneBtn.onclick = () => {
+        torrentSelectedSet.clear();
+        pop.querySelectorAll('#bt-files-list input[type="checkbox"]').forEach(c => { c.checked = false; });
+        updateSummary();
+      };
+      const safeBtn = pop.querySelector('#bt-sel-safe');
+      if (safeBtn) safeBtn.onclick = () => {
+        torrentSelectedSet.clear();
+        files.forEach((f, idx) => {
+          const ok = !f.risky;
+          if (ok) torrentSelectedSet.add(f.index);
+          const box = pop.querySelectorAll('#bt-files-list input[type="checkbox"]')[idx];
+          if (box) box.checked = ok;
+        });
+        updateSummary();
+      };
+      pop.querySelector('#bt-btn-start').onclick = () => {
+        send('torrent_confirm_add', {
+          save_dir: tp.save_dir,
+          selected_files: files.length ? Array.from(torrentSelectedSet) : null
+        });
+      };
+      updateSummary();
+      return;
+    }
+
+    if (kind === 'permission') {
+      const p = data?.active_permission;
+      if (!p) {
+        pop.innerHTML = '<div class="hdr"><h3>Site Request</h3><button class="btn" onclick="closeOverlay()">Close</button></div><div class="sub-note">No pending prompt.</div>';
+        return;
+      }
+      const capRows = (p.capabilities || []).map(c => `
+        <div class="perm-cap">
+          <b>${esc(c.label)}</b>
+          <span>${esc(c.risk)}</span>
+        </div>
+      `).join('');
+      const rid = p.request_id;
+      pop.innerHTML = `
+        <div class="hdr"><h3>Permission Request</h3></div>
+        <div class="perm-origin">${esc(p.origin)}</div>
+        ${capRows}
+        <div class="perm-actions"></div>
+      `;
+      const actions = pop.querySelector('.perm-actions');
+      [['Block', 'block', 'danger'], ['Cancel', 'cancel', ''], ['Accept', 'accept', 'primary']].forEach(([label, mode, cls]) => {
+        const b = document.createElement('button');
+        b.className = 'btn' + (cls ? ' ' + cls : '');
+        b.textContent = label;
+        b.onclick = () => send('permission_decide', { id: rid, mode });
+        actions.appendChild(b);
+      });
+      return;
+    }
+
+    if (kind === 'suggest') {
+      const sugs = data.suggestions || [];
+      pop.innerHTML = '';
+      if (!sugs.length) {
+        pop.innerHTML = '<div class="sub-note" style="padding:8px;">Press Enter to search</div>';
+        return;
+      }
+      sugs.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'sug-item';
+        const subText = s.is_search ? `Search ${data.search_engine_label || s.kind || 'Web'}` : (s.url || '');
+        row.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(s.title)}</div>
+            <div style="font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(subText)}</div>
+          </div>
+          <span class="sub-note">${esc(s.kind || '')}</span>
+        `;
+        row.onclick = () => { send('navigate', { input: s.url || s.title }); closeOverlay(); };
+        pop.appendChild(row);
+      });
+      return;
+    }
+
+    if (kind === 'shield') {
+      const url = data.active_url || '';
+      const host = cleanHost(url);
+      const isHttps = url.startsWith('https://');
+      const isExtUrl = url.startsWith('http://') || url.startsWith('https://');
+      const isYt = /(^|\.)(youtube\.com|youtu\.be)$/i.test(host);
+      const sc = data.shield_config || {};
+      const siteShieldDown = !!data.active_site_shield_disabled;
+      const activeTabObj = (data.tabs || []).find(t => t.id === data.active_tab_id);
+      const zoomPct = (activeTabObj && activeTabObj.zoom_pct) ? activeTabObj.zoom_pct : 100;
+      const warn = data.homograph_warning
+        ? `<div class="row" style="border-color:rgba(255,214,10,0.45); color:var(--amber); margin-top:6px;"><b>IDN Alert:</b> ${esc(data.homograph_warning)}</div>`
+        : '';
+
+      pop.innerHTML = `
+        <div class="hdr" style="margin-bottom:6px;">
+          <div style="min-width:0;">
+            <h3>${esc(host)}</h3>
+            <div class="sub-note" style="white-space:nowrap;">${isHttps ? 'Encrypted' : 'Unencrypted'} · ${data.tab_blocked || 0} blocked</div>
+          </div>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button class="ico-btn" title="Copy URL" onclick="send('copy_active_url'); closeOverlay();"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+            <button class="ico-btn" title="Find in Page (Ctrl+F)" onclick="send('open_find');"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+            <button class="ico-btn" title="Reader View" onclick="send('toggle_reader_mode'); closeOverlay();"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></button>
+            <button class="ico-btn" title="Save to Reading List" onclick="send('add_reading_current'); closeOverlay();"><svg viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+          </div>
+        </div>
+        ${warn}
+        <div class="ctrl-list">
+          ${isExtUrl ? `
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Shields for ${esc(host)}</div><div class="ctrl-sub">${siteShieldDown ? 'Shields Down on this site only' : 'Shields Up on this site'}</div></div>
+            <button class="switch ${!siteShieldDown ? 'on' : ''}" onclick="send('toggle_site_shield')"></button>
+          </div>` : ''}
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Page Zoom</div><div class="ctrl-sub">Per-tab text &amp; page scale</div></div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button class="btn" style="height:24px;padding:0 8px;" onclick="send('zoom_out')">−</button>
+              <button class="btn" style="height:24px;padding:0 8px;min-width:46px;" onclick="send('zoom_reset')">${zoomPct}%</button>
+              <button class="btn" style="height:24px;padding:0 8px;" onclick="send('zoom_in')">+</button>
+            </div>
+          </div>
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Shield &amp; Ad Blocker</div><div class="ctrl-sub">${data.stats?.total_blocked || 0} total blocked</div></div>
+            <button class="switch ${sc.adblock_enabled !== false ? 'on' : ''}" onclick="send('toggle_setting', { key: 'adblock_enabled' })"></button>
+          </div>
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Cookie Popups &amp; Trackers</div><div class="ctrl-sub">${data.stats?.cookies_blocked || 0} tracking cookies blocked</div></div>
+            <button class="switch ${sc.cookie_banner_blocking !== false ? 'on' : ''}" onclick="send('toggle_setting', { key: 'cookie_banner_blocking' })"></button>
+          </div>
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Anti-IP &amp; Hardware Lock</div><div class="ctrl-sub">WebRTC relay &amp; device gate</div></div>
+            <button class="switch ${sc.strict_anti_ip_mode !== false ? 'on' : ''}" onclick="send('toggle_setting', { key: 'strict_anti_ip_mode' })"></button>
+          </div>
+          <div class="ctrl-row">
+            <div>
+              <div class="ctrl-title">Remote IP Route</div>
+              <div class="ctrl-sub" style="color:${data.proxy_status === 'active' ? 'var(--green)' : 'var(--amber)'};">
+                ${data.proxy_status === 'active' ? 'Proxy Active' : (data.proxy_status === 'restart_required' ? 'Restart Required to Apply' : 'Direct — Real IP Visible')}
+              </div>
+            </div>
+            ${data.proxy_status === 'restart_required'
+              ? `<button class="btn primary" style="height:24px;padding:0 10px;font-size:11px;" onclick="send('restart_app');">Restart</button>`
+              : `<button class="btn" style="height:24px;padding:0 10px;font-size:11px;" onclick="send('open_internal', { page: 'doom://settings' }); closeOverlay();">${data.proxy_status === 'active' ? 'Manage' : 'Setup'}</button>`}
+          </div>
+          ${isYt ? `
+          <div class="ctrl-row">
+            <div><div class="ctrl-title">Hide YouTube Shorts</div><div class="ctrl-sub">Removes Shorts shelves</div></div>
+            <button class="switch ${sc.youtube_hide_shorts !== false ? 'on' : ''}" onclick="send('toggle_youtube_shorts')"></button>
+          </div>` : ''}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+          <button class="btn" onclick="send('inspect_page'); closeOverlay();">Inspect (F12)</button>
+          <button class="btn" onclick="send('print_page'); closeOverlay();">Print / PDF</button>
+          <button class="btn" style="flex:1;" onclick="send('open_internal', { page: 'doom://settings' }); closeOverlay();">Settings</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'window_options') {
+      const isMax = !!data.is_maximized;
+      const isFull = !!data.is_fullscreen;
+      const disp = data.display || {};
+      const presets = disp.presets || [];
+      const dispInfo = disp.monitor_phys_w
+        ? `${disp.monitor_phys_w}×${disp.monitor_phys_h} · ${Math.round((disp.scale_factor || 1) * 100)}% scale`
+        : 'Window Presets';
+      pop.innerHTML = `
+        <div class="hdr"><h3>Window Layout</h3><button class="btn" onclick="closeOverlay()">Done</button></div>
+        <div class="row snap-grid">
+          <button class="btn" onclick="send('snap_left'); closeOverlay();">Left Half</button>
+          <button class="btn" onclick="send('snap_right'); closeOverlay();">Right Half</button>
+          <button class="btn" onclick="send('snap_top'); closeOverlay();">Top Half</button>
+          <button class="btn" onclick="send('snap_bottom'); closeOverlay();">Bottom Half</button>
+          <button class="btn" onclick="send('window_maximize'); closeOverlay();">${isMax ? 'Restore' : 'Maximize'}</button>
+          <button class="btn" onclick="send('toggle_fullscreen'); closeOverlay();">${isFull ? 'Exit Fullscreen' : 'Fullscreen'}</button>
+        </div>
+        <div class="row">
+          <div class="sub-note" style="margin-bottom:6px;">${esc(dispInfo)}</div>
+          <div class="preset-btns" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+      `;
+      const pWrap = pop.querySelector('.preset-btns');
+      presets.forEach(p => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.textContent = p.label || '';
+        b.onclick = () => { send('set_window_size', { mode: p.id }); closeOverlay(); };
+        pWrap.appendChild(b);
+      });
+      return;
+    }
+
+    if (kind === 'downloads') {
+      const items = data.downloads || [];
+      const rows = items.slice(0, 6).map(d => {
+        const pct = d.total_bytes > 0 ? Math.min(100, Math.round(d.downloaded_bytes / d.total_bytes * 100)) : (d.status === 'completed' ? 100 : 0);
+        const sec = d.security;
+        const secTxt = sec
+          ? (sec.verdict === 'quarantined' ? '<span style="color:var(--red);font-weight:600;">Quarantined</span>'
+            : sec.verdict === 'dangerous' ? '<span style="color:var(--red);font-weight:600;">High Risk</span>'
+            : sec.verdict === 'caution' ? '<span style="color:var(--amber);font-weight:600;">Caution</span>'
+            : '<span style="color:var(--green);">Verified Safe</span>')
+          : esc(d.status);
+        return `
+          <div class="row">
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">${esc(d.name)}</b>
+              <span class="sub-note">${pct}%</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+              <span>${secTxt}</span>
+              <span>${formatBytes(d.speed_bps)}/s</span>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="sub-note" style="padding:10px 2px;">No recent downloads.</div>';
+      pop.innerHTML = `<div class="hdr"><h3>Downloads</h3><button class="btn primary" onclick="send('open_internal', { page: 'doom://downloads' }); closeOverlay();">Open Library</button></div>${rows}`;
+    }
+  };
+</script>
+</body>
+</html>
